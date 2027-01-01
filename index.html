@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>天津财经大学（珠江道主校区）· 3D 实景校园漫游</title>
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./libs/three.module.min.js",
+        "three/addons/": "./libs/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- 3D WebGL Canvas Container -->
+  <div id="canvas-wrap"></div>
+
+  <!-- Loading Overlay -->
+  <div id="loading-overlay">
+    <div class="load-card">
+      <div class="load-badge">1:1 真实地理比例 · Blender V3 实景重建</div>
+      <h1>天津财经大学 · 珠江道主校区</h1>
+      <p class="load-sub">不息为体 · 日新为道 · 3D 互动实景漫游</p>
+      <div class="progress-track">
+        <div id="progress-bar" class="progress-fill"></div>
+      </div>
+      <div class="load-meta">
+        <span id="load-status">正在初始化场景数据...</span>
+        <span id="load-pct">0%</span>
+      </div>
+      <div class="load-tier-row">
+        <span>当前画质档位：<strong id="load-tier-label">检测设备中...</strong></span>
+        <button id="load-switch-lite" class="pill-btn small" style="display:none;">改用流畅版极速进入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Floating HUD -->
+  <header id="top-bar" class="glass hidden">
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <div>
+        <div class="brand-title">天津财经大学 3D 校园</div>
+        <div id="zone-indicator" class="brand-sub">📍 东院核心中轴 · 逸夫图书馆</div>
+      </div>
+    </div>
+
+    <div class="hud-controls">
+      <!-- Time / Weather -->
+      <div class="seg-group" id="mood-group" title="切换天光氛围">
+        <button class="seg-btn active" data-mood="afternoon">☀️ 晴日</button>
+        <button class="seg-btn" data-mood="sunset">🌅 落日</button>
+        <button class="seg-btn" data-mood="night">🌙 夜景</button>
+      </div>
+
+      <!-- Camera Mode -->
+      <div class="seg-group" id="cam-group" title="切换视角">
+        <button class="seg-btn" data-cam="first">👁️ 第一人称</button>
+        <button class="seg-btn active" data-cam="third">🧑 第三人称</button>
+        <button class="seg-btn" data-cam="aerial">🚁 俯瞰</button>
+      </div>
+
+      <!-- Travel Mode -->
+      <div class="seg-group" id="move-group" title="步行或骑行">
+        <button class="seg-btn active" data-move="walk">🚶 步行</button>
+        <button class="seg-btn" data-move="bike">🚲 骑行</button>
+      </div>
+
+      <!-- Quality Tier Switcher -->
+      <button id="btn-quality" class="pill-btn accent" title="一键切换精细版 / 流畅版">
+        ✨ <span id="quality-label">精细版 HD</span>
+      </button>
+
+      <!-- Landmarks & Help -->
+      <button id="btn-landmarks" class="pill-btn">📍 地标传送</button>
+      <button id="btn-minimap-toggle" class="pill-btn icon-only" title="显隐小地图">🗺️</button>
+      <button id="btn-help" class="pill-btn icon-only" title="操作指南">❔</button>
+    </div>
+  </header>
+
+  <!-- Left Landmark Teleport Drawer -->
+  <aside id="landmark-drawer" class="glass drawer closed">
+    <div class="drawer-head">
+      <span>📍 校园 12 大实景地标</span>
+      <button id="btn-close-drawer" class="close-x">✕</button>
+    </div>
+    <div id="landmark-list" class="landmark-list"></div>
+  </aside>
+
+  <!-- Interactive Satellite Minimap -->
+  <div id="minimap-panel" class="glass hidden">
+    <div class="minimap-head">
+      <span>🛰️ 卫星小地图</span>
+      <span id="coord-readout">E 306 · N 342</span>
+    </div>
+    <div id="minimap-box">
+      <img id="minimap-img" src="./assets/minimap.jpg" alt="天财卫星小地图" draggable="false" />
+      <div id="minimap-pins"></div>
+      <div id="player-marker" title="我的位置">
+        <div class="marker-cone"></div>
+        <div class="marker-dot"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Click Building Info Card -->
+  <div id="info-card" class="glass hidden">
+    <button id="info-close" class="close-x">✕</button>
+    <div id="info-zone" class="info-zone">东院核心</div>
+    <h3 id="info-title">逸夫图书馆</h3>
+    <p id="info-desc"></p>
+  </div>
+
+  <!-- Help Modal -->
+  <div id="help-modal" class="modal hidden">
+    <div class="glass modal-card">
+      <div class="drawer-head">
+        <span>🎮 校园漫游操作指南</span>
+        <button id="help-close" class="close-x">✕</button>
+      </div>
+      <div class="help-grid">
+        <div><strong>电脑键鼠</strong></div>
+        <ul>
+          <li><code>W A S D</code> 或 <code>方向键</code>：前后左右移动（<code>Shift</code> 加速）</li>
+          <li><code>鼠标左键拖拽</code>：旋转视角（第一/第三人称 &amp; 航拍通用）</li>
+          <li><code>鼠标滚轮</code>：缩放视距 / 调整航拍高度</li>
+          <li><code>Q / E</code> 或 <code>空格 / C</code>：上帝航拍模式升降高度</li>
+          <li><code>单击任意建筑</code>：弹出天财地标建筑简介卡</li>
+          <li><code>点击小地图</code>：一键瞬移到校园任意角落</li>
+        </ul>
+        <div><strong>手机触屏</strong></div>
+        <ul>
+          <li><strong>左下角虚拟摇杆</strong>：控制步行 / 骑行方向与速度</li>
+          <li><strong>右侧屏幕滑动</strong>：360° 环顾校园景色</li>
+          <li><strong>双指捏合</strong>：缩放视角与航拍高度</li>
+          <li><strong>轻点建筑</strong>：查看地标简介 · 顶部可随时切换 <strong>HD / 流畅版</strong></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile / Touch Virtual Joystick -->
+  <div id="joystick-zone" class="hidden">
+    <div id="joystick-base">
+      <div id="joystick-knob"></div>
+    </div>
+    <div class="joy-hint">拖动移动</div>
+  </div>
+
+  <!-- Bottom Compact Status Pill -->
+  <div id="bottom-hint" class="glass hidden">
+    WASD 移动 · 拖拽环顾 · 单击建筑看简介 · 滚轮缩放
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
