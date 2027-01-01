@@ -385,7 +385,7 @@ function batchRepeatedMeshesToInstanced(root) {
   root.traverse((obj) => {
     if (!obj.isMesh || obj.isInstancedMesh) return;
     const pName = (obj.parent && obj.parent.name) || obj.name || '';
-    if (!/^(Tree|Car_|StreetLamp_|Bench_)/.test(pName) && !/^(Tree|Car_|StreetLamp_|Bench_)/.test(obj.name)) return;
+    if (!/^(Tree|Car_|StreetLamp_|Bench_|BikeParked_)/.test(pName) && !/^(Tree|Car_|StreetLamp_|Bench_|BikeParked_)/.test(obj.name)) return;
     const key = `${obj.geometry.uuid}|${obj.material.uuid}`;
     if (!buckets.has(key)) buckets.set(key, { geo: obj.geometry, mat: obj.material, list: [] });
     buckets.get(key).list.push(obj);
@@ -634,7 +634,21 @@ function isBlockedXZ(x, z) {
   for (let i = 0; i < cols.length; i++) {
     const c = cols[i];
     if (x < c.minx || x > c.maxx || z < c.minz || z > c.maxz) continue;
-    if (pointInPolyXZ(x, z, c.poly)) return true;
+    if (!pointInPolyXZ(x, z, c.poly)) continue;
+    // Allow walking inside open-air courtyards (e.g. East Campus Circular Atrium) & through ground entrance portals!
+    if (c.hole && pointInPolyXZ(x, z, c.hole)) continue;
+    if (c.openings) {
+      let inOpening = false;
+      for (let k = 0; k < c.openings.length; k++) {
+        const o = c.openings[k];
+        if (x >= o[0] && x <= o[2] && z >= o[1] && z <= o[3]) {
+          inOpening = true;
+          break;
+        }
+      }
+      if (inOpening) continue;
+    }
+    return true;
   }
   return false;
 }
