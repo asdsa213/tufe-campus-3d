@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>天津财经大学 · 综合体育馆（「两本书」）V4 3D 实景漫游</title>
+  <link rel="stylesheet" href="../style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "../libs/three.module.min.js",
+        "three/addons/": "../libs/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- 3D WebGL Canvas Container -->
+  <div id="canvas-wrap"></div>
+
+  <!-- Loading Overlay -->
+  <div id="loading-overlay">
+    <div class="load-card">
+      <div class="load-badge">1:1 真实建筑尺度 · Blender V4 精修单场景</div>
+      <h1>天财综合体育馆 ·「两本书」</h1>
+      <p class="load-sub">卷书弧壳 · 18 级花岗岩大台阶 · 3D 实体草坡 · 互动漫游</p>
+      <div class="progress-track">
+        <div id="progress-bar" class="progress-fill"></div>
+      </div>
+      <div class="load-meta">
+        <span id="load-status">正在加载 V4 高清建筑模型...</span>
+        <span id="load-pct">0%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Floating HUD -->
+  <header id="top-bar" class="glass hidden">
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <div>
+        <div class="brand-title">天财综合体育馆 · V4 实景</div>
+        <div id="zone-indicator" class="brand-sub">📍 正门广场 · 可沿大台阶步行/骑行登台</div>
+      </div>
+    </div>
+
+    <div class="hud-controls">
+      <!-- Time / Weather -->
+      <div class="seg-group" id="mood-group" title="切换天光氛围">
+        <button class="seg-btn active" data-mood="afternoon">☀️ 晴日</button>
+        <button class="seg-btn" data-mood="sunset">🌅 落日</button>
+        <button class="seg-btn" data-mood="night">🌙 夜景</button>
+      </div>
+
+      <!-- Camera Mode -->
+      <div class="seg-group" id="cam-group" title="切换视角">
+        <button class="seg-btn" data-cam="first">👁️ 第一人称</button>
+        <button class="seg-btn active" data-cam="third">🧑 第三人称</button>
+        <button class="seg-btn" data-cam="aerial">🚁 俯瞰</button>
+      </div>
+
+      <!-- Travel Mode -->
+      <div class="seg-group" id="move-group" title="步行或骑行">
+        <button class="seg-btn active" data-move="walk">🚶 步行</button>
+        <button class="seg-btn" data-move="bike">🚲 骑行</button>
+      </div>
+
+      <!-- Viewpoint Presets & Help -->
+      <button id="btn-landmarks" class="pill-btn accent">📍 机位传送</button>
+      <button id="btn-help" class="pill-btn icon-only" title="操作指南">❔</button>
+    </div>
+  </header>
+
+  <!-- Left Viewpoint Teleport Drawer -->
+  <aside id="landmark-drawer" class="glass drawer closed">
+    <div class="drawer-head">
+      <span>📍 综合体育馆 · 6 大观赏机位</span>
+      <button id="btn-close-drawer" class="close-x">✕</button>
+    </div>
+    <div id="landmark-list" class="landmark-list"></div>
+  </aside>
+
+  <!-- Click Building Part Info Card -->
+  <div id="info-card" class="glass hidden">
+    <button id="info-close" class="close-x">✕</button>
+    <div id="info-zone" class="info-zone">V4 精修建筑构件</div>
+    <h3 id="info-title">综合体育馆</h3>
+    <p id="info-desc"></p>
+  </div>
+
+  <!-- Help Modal -->
+  <div id="help-modal" class="modal hidden">
+    <div class="glass modal-card">
+      <div class="drawer-head">
+        <span>🎮 体育馆 3D 漫游操作指南</span>
+        <button id="help-close" class="close-x">✕</button>
+      </div>
+      <div class="help-grid">
+        <div><strong>电脑键鼠</strong></div>
+        <ul>
+          <li><code>W A S D</code> 或 <code>方向键</code>：自由漫游（可沿 18 级大台阶走上 4.2m 平台，<code>Shift</code> 加速）</li>
+          <li><code>鼠标左键拖拽</code>：360° 旋转视角（第一/第三人称 &amp; 航拍通用）</li>
+          <li><code>鼠标滚轮</code>：缩放视距 / 调整航拍高度</li>
+          <li><code>Q / E</code> 或 <code>空格 / C</code>：俯瞰模式升降高度</li>
+          <li><code>单击建筑构件</code>：查看该构件的 V4 建模工艺与细节介绍</li>
+        </ul>
+        <div><strong>手机触屏</strong></div>
+        <ul>
+          <li><strong>左下角虚拟摇杆</strong>：控制步行 / 骑行方向与速度</li>
+          <li><strong>右侧屏幕滑动</strong>：360° 环顾体育馆与草坡大台阶</li>
+          <li><strong>双指捏合</strong>：缩放视距与航拍高度</li>
+          <li><strong>轻点建筑</strong>：查看构件细节 · 顶部随时切换晴日/落日/夜景与视角</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile / Touch Virtual Joystick -->
+  <div id="joystick-zone" class="hidden">
+    <div id="joystick-base">
+      <div id="joystick-knob"></div>
+    </div>
+    <div class="joy-hint">拖动移动</div>
+  </div>
+
+  <!-- Bottom Compact Status Pill -->
+  <div id="bottom-hint" class="glass hidden">
+    WASD 移动（可沿大台阶登台）· 拖拽环顾 · 单击建筑看细节 · 滚轮缩放
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
